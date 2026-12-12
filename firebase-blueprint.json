@@ -1,0 +1,448 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Represents a persistent player ranking score in a specific game mode",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Authentication UID of the player",
+          "maxLength": 128
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Display name of the player",
+          "maxLength": 40
+        },
+        "gameMode": {
+          "type": "string",
+          "description": "Game mode identifier",
+          "enum": ["obby", "tycoon", "arena", "sandbox", "party", "splash", "zombie"]
+        },
+        "score": {
+          "type": "number",
+          "description": "Primary score achieved in the game mode (e.g. stage reached, kills, coins, blocks)"
+        },
+        "coins": {
+          "type": "number",
+          "description": "BloxCoins balance of the player"
+        },
+        "avatarHat": {
+          "type": "string",
+          "description": "Hat worn by avatar",
+          "maxLength": 32
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Hex color code of avatar",
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the score entry was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the score entry was last updated"
+        }
+      },
+      "required": ["userId", "playerName", "gameMode", "score", "coins", "avatarHat", "avatarColor", "createdAt", "updatedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public profile and real-time online presence for a player",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Unique user identifier",
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "description": "Display username of the player",
+          "maxLength": 40
+        },
+        "usernameLower": {
+          "type": "string",
+          "description": "Lowercase username for case-insensitive lookup",
+          "maxLength": 40
+        },
+        "avatarColor": {
+          "type": "string",
+          "description": "Hex color code of the player's avatar",
+          "maxLength": 16
+        },
+        "avatarHat": {
+          "type": "string",
+          "description": "Hat worn by the player's avatar",
+          "maxLength": 32
+        },
+        "currentMode": {
+          "type": "string",
+          "description": "Current game mode the player is playing in",
+          "enum": ["obby", "tycoon", "arena", "sandbox", "party", "splash", "zombie"]
+        },
+        "currentStage": {
+          "type": "number",
+          "description": "Current stage in obby mode or level"
+        },
+        "isOnline": {
+          "type": "boolean",
+          "description": "Whether the player is currently active in a session"
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp of the player's latest heartbeat"
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Unique session ID for the active play instance",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the profile was registered"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when presence was last updated"
+        }
+      },
+      "required": ["userId", "username", "usernameLower", "avatarColor", "avatarHat", "currentMode", "isOnline", "lastSeen", "sessionId", "createdAt", "updatedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Friend request sent between two players",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique document identifier",
+          "maxLength": 128
+        },
+        "fromUserId": {
+          "type": "string",
+          "description": "Sender user ID",
+          "maxLength": 128
+        },
+        "fromUsername": {
+          "type": "string",
+          "description": "Sender display username",
+          "maxLength": 40
+        },
+        "fromAvatarColor": {
+          "type": "string",
+          "description": "Sender avatar color",
+          "maxLength": 16
+        },
+        "fromAvatarHat": {
+          "type": "string",
+          "description": "Sender avatar hat",
+          "maxLength": 32
+        },
+        "toUserId": {
+          "type": "string",
+          "description": "Recipient user ID",
+          "maxLength": 128
+        },
+        "toUsername": {
+          "type": "string",
+          "description": "Recipient display username",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "description": "Current request status",
+          "enum": ["pending", "accepted", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the friend request was dispatched"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the request was accepted/rejected"
+        }
+      },
+      "required": ["id", "fromUserId", "fromUsername", "fromAvatarColor", "fromAvatarHat", "toUserId", "toUsername", "status", "createdAt", "updatedAt"]
+    },
+    "GameInvite": {
+      "title": "GameInvite",
+      "description": "Invitation sent to a friend to join a game session",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique invite identifier",
+          "maxLength": 128
+        },
+        "fromUserId": {
+          "type": "string",
+          "description": "Sender user ID",
+          "maxLength": 128
+        },
+        "fromUsername": {
+          "type": "string",
+          "description": "Sender display username",
+          "maxLength": 40
+        },
+        "toUserId": {
+          "type": "string",
+          "description": "Recipient user ID",
+          "maxLength": 128
+        },
+        "gameMode": {
+          "type": "string",
+          "description": "Target game mode to join",
+          "enum": ["obby", "tycoon", "arena", "sandbox", "party", "splash", "zombie"]
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Session identifier",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the game invite",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when invitation was sent"
+        }
+      },
+      "required": ["id", "fromUserId", "fromUsername", "toUserId", "gameMode", "sessionId", "status", "createdAt"]
+    },
+    "PlayerInventory": {
+      "title": "PlayerInventory",
+      "description": "Persistent record of collected tools, coils, weapons, and special items for a player",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Unique user ID of the owner",
+          "maxLength": 128
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Display name of the player",
+          "maxLength": 40
+        },
+        "items": {
+          "type": "array",
+          "description": "List of collected item IDs owned by the player"
+        },
+        "equippedToolId": {
+          "type": "string",
+          "description": "Currently equipped item or tool ID, or empty string",
+          "maxLength": 64
+        },
+        "totalCollected": {
+          "type": "number",
+          "description": "Total count of unique collected items"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when inventory was initialized"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when inventory was last updated"
+        }
+      },
+      "required": ["userId", "playerName", "items", "equippedToolId", "totalCollected", "createdAt", "updatedAt"]
+    },
+    "GameRating": {
+      "title": "GameRating",
+      "description": "Player rating and optional feedback for a game mode session",
+      "type": "object",
+      "properties": {
+        "gameMode": {
+          "type": "string",
+          "description": "Game mode identifier",
+          "enum": ["obby", "tycoon", "arena", "sandbox", "party", "splash", "zombie"]
+        },
+        "sessionId": {
+          "type": "string",
+          "description": "Session identifier",
+          "maxLength": 64
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5"
+        },
+        "feedback": {
+          "type": "string",
+          "description": "Optional feedback text",
+          "maxLength": 500
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Authentication UID of the player",
+          "maxLength": 128
+        },
+        "userName": {
+          "type": "string",
+          "description": "Display name of the player",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when rating was submitted"
+        }
+      },
+      "required": ["gameMode", "sessionId", "rating", "userId", "userName", "createdAt"]
+    },
+    "FeaturedPromotion": {
+      "title": "FeaturedPromotion",
+      "description": "Paid creator promotional campaign displayed in the editable Destaque da Semana Home banner",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique promotion campaign identifier",
+          "maxLength": 128
+        },
+        "gameId": {
+          "type": "string",
+          "description": "Catalog game ID being promoted",
+          "maxLength": 64
+        },
+        "gameTitle": {
+          "type": "string",
+          "description": "Title of the promoted game",
+          "maxLength": 60
+        },
+        "gameMode": {
+          "type": "string",
+          "description": "Target playable game mode",
+          "enum": ["obby", "tycoon", "arena", "sandbox", "party", "splash", "zombie"]
+        },
+        "badgeLabel": {
+          "type": "string",
+          "description": "Badge text displayed at top-left of the featured banner",
+          "maxLength": 40
+        },
+        "headlineTop": {
+          "type": "string",
+          "description": "First line of the featured banner headline",
+          "maxLength": 40
+        },
+        "headlineAccent": {
+          "type": "string",
+          "description": "Accent golden second line of the featured banner headline",
+          "maxLength": 32
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Promotional description shown beneath the headline",
+          "maxLength": 160
+        },
+        "coverImage": {
+          "type": "string",
+          "description": "Path or compressed image data URL for the banner background",
+          "maxLength": 200000
+        },
+        "plan": {
+          "type": "string",
+          "description": "Paid promotion duration plan",
+          "enum": ["1week", "2weeks", "1month"]
+        },
+        "priceCoins": {
+          "type": "number",
+          "description": "Campaign package value"
+        },
+        "creatorUserId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator who published the campaign",
+          "maxLength": 128
+        },
+        "creatorName": {
+          "type": "string",
+          "description": "Display name of the creator",
+          "maxLength": 40
+        },
+        "isPaidPromotion": {
+          "type": "boolean",
+          "description": "Whether this campaign is an active paid creator promotion"
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO start timestamp of the campaign"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO expiration timestamp of the campaign"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when campaign was last updated"
+        }
+      },
+      "required": [
+        "id",
+        "gameId",
+        "gameTitle",
+        "gameMode",
+        "badgeLabel",
+        "headlineTop",
+        "headlineAccent",
+        "subtitle",
+        "plan",
+        "priceCoins",
+        "creatorUserId",
+        "creatorName",
+        "isPaidPromotion",
+        "startsAt",
+        "expiresAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard_entries/{entryId}": {
+      "schema": "LeaderboardEntry",
+      "description": "Global leaderboard rankings for all game modes"
+    },
+    "/player_profiles/{userId}": {
+      "schema": "PlayerProfile",
+      "description": "Public profile and online status for each player"
+    },
+    "/friend_requests/{requestId}": {
+      "schema": "FriendRequest",
+      "description": "Direct friend requests between players"
+    },
+    "/game_invites/{inviteId}": {
+      "schema": "GameInvite",
+      "description": "Game session invites sent to friends"
+    },
+    "/player_inventories/{userId}": {
+      "schema": "PlayerInventory",
+      "description": "Persistent player inventory storing collected tools and items"
+    },
+    "/gameRatings/{ratingId}": {
+      "schema": "GameRating",
+      "description": "Submitted player ratings for game modes"
+    },
+    "/featured_promotions/{promotionId}": {
+      "schema": "FeaturedPromotion",
+      "description": "Paid creator promotions for the Destaque da Semana banner"
+    }
+  }
+}

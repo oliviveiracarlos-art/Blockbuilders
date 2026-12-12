@@ -1,0 +1,6 @@
+{
+  "name": "BloxiVerse 3D - Roblox-Style Sandbox, Obby & Tycoon",
+  "description": "Multi-experiência 3D com Mega Obby, Arena de Batalha, Tycoon e Estúdio de Construção Sandbox com customização de avatar e física divertida.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

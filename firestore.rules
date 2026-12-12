@@ -1,0 +1,312 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny all undefined paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Security Helpers
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'google.com');
+    }
+
+    // Entity Validations
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['userId', 'playerName', 'gameMode', 'score', 'coins', 'avatarHat', 'avatarColor', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'playerName', 'gameMode', 'score', 'coins', 'avatarHat', 'avatarColor', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.playerName is string && data.playerName.size() > 0 && data.playerName.size() <= 40
+        && data.gameMode in ['obby', 'tycoon', 'arena', 'sandbox', 'party', 'splash', 'zombie']
+        && data.score is number && data.score >= 0
+        && data.coins is number && data.coins >= 0
+        && data.avatarHat is string && data.avatarHat.size() <= 32
+        && data.avatarColor is string && data.avatarColor.size() <= 16
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll(['userId', 'username', 'usernameLower', 'avatarColor', 'avatarHat', 'currentMode', 'isOnline', 'lastSeen', 'sessionId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'username', 'usernameLower', 'avatarColor', 'avatarHat', 'currentMode', 'currentStage', 'isOnline', 'lastSeen', 'sessionId', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 40
+        && data.usernameLower is string && data.usernameLower.size() > 0 && data.usernameLower.size() <= 40
+        && data.avatarColor is string && data.avatarColor.size() <= 16
+        && data.avatarHat is string && data.avatarHat.size() <= 32
+        && data.currentMode in ['obby', 'tycoon', 'arena', 'sandbox', 'party', 'splash', 'zombie']
+        && (!('currentStage' in data) || (data.currentStage is number && data.currentStage >= 0))
+        && data.isOnline is bool
+        && data.lastSeen is string && data.lastSeen.size() <= 64
+        && data.sessionId is string && data.sessionId.size() <= 64
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidFriendRequest(data) {
+      return data.keys().hasAll(['id', 'fromUserId', 'fromUsername', 'fromAvatarColor', 'fromAvatarHat', 'toUserId', 'toUsername', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'fromUserId', 'fromUsername', 'fromAvatarColor', 'fromAvatarHat', 'toUserId', 'toUsername', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128
+        && data.fromUserId is string && data.fromUserId.size() <= 128
+        && data.fromUsername is string && data.fromUsername.size() > 0 && data.fromUsername.size() <= 40
+        && data.fromAvatarColor is string && data.fromAvatarColor.size() <= 16
+        && data.fromAvatarHat is string && data.fromAvatarHat.size() <= 32
+        && data.toUserId is string && data.toUserId.size() <= 128
+        && data.toUsername is string && data.toUsername.size() > 0 && data.toUsername.size() <= 40
+        && data.status in ['pending', 'accepted', 'rejected']
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidGameInvite(data) {
+      return data.keys().hasAll(['id', 'fromUserId', 'fromUsername', 'toUserId', 'gameMode', 'sessionId', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'fromUserId', 'fromUsername', 'toUserId', 'gameMode', 'sessionId', 'status', 'createdAt'])
+        && data.id is string && data.id.size() <= 128
+        && data.fromUserId is string && data.fromUserId.size() <= 128
+        && data.fromUsername is string && data.fromUsername.size() > 0 && data.fromUsername.size() <= 40
+        && data.toUserId is string && data.toUserId.size() <= 128
+        && data.gameMode in ['obby', 'tycoon', 'arena', 'sandbox', 'party', 'splash', 'zombie']
+        && data.sessionId is string && data.sessionId.size() <= 64
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidPlayerInventory(data) {
+      return data.keys().hasAll(['userId', 'playerName', 'items', 'equippedToolId', 'totalCollected', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'playerName', 'items', 'equippedToolId', 'totalCollected', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.playerName is string && data.playerName.size() > 0 && data.playerName.size() <= 40
+        && data.items is list && data.items.size() <= 100
+        && (data.items.size() == 0 || data.items[0] is string)
+        && data.equippedToolId is string && data.equippedToolId.size() <= 64
+        && data.totalCollected is number && data.totalCollected >= 0
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidGameRating(data) {
+      return data.keys().hasAll(['gameMode', 'sessionId', 'rating', 'userId', 'userName', 'createdAt'])
+        && data.keys().hasOnly(['gameMode', 'sessionId', 'rating', 'feedback', 'userId', 'userName', 'createdAt'])
+        && data.gameMode in ['obby', 'tycoon', 'arena', 'sandbox', 'party', 'splash', 'zombie']
+        && data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 64
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 500))
+        && data.userId is string && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() > 0 && data.userName.size() <= 40
+        && data.createdAt == request.time;
+    }
+
+    function isValidFeaturedPromotion(data) {
+      return data.keys().hasAll([
+          'id', 'gameId', 'gameTitle', 'gameMode', 'badgeLabel',
+          'headlineTop', 'headlineAccent', 'subtitle', 'plan',
+          'priceCoins', 'creatorUserId', 'creatorName',
+          'isPaidPromotion', 'startsAt', 'expiresAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'gameId', 'gameTitle', 'gameMode', 'badgeLabel',
+          'headlineTop', 'headlineAccent', 'subtitle', 'coverImage', 'plan',
+          'priceCoins', 'creatorUserId', 'creatorName',
+          'isPaidPromotion', 'startsAt', 'expiresAt', 'updatedAt'
+        ])
+        && data.id is string && isValidId(data.id)
+        && data.gameId is string && data.gameId.size() > 0 && data.gameId.size() <= 64
+        && data.gameTitle is string && data.gameTitle.size() > 0 && data.gameTitle.size() <= 60
+        && data.gameMode in ['obby', 'tycoon', 'arena', 'sandbox', 'party', 'splash', 'zombie']
+        && data.badgeLabel is string && data.badgeLabel.size() > 0 && data.badgeLabel.size() <= 40
+        && data.headlineTop is string && data.headlineTop.size() > 0 && data.headlineTop.size() <= 40
+        && data.headlineAccent is string && data.headlineAccent.size() <= 32
+        && data.subtitle is string && data.subtitle.size() > 0 && data.subtitle.size() <= 160
+        && (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 200000))
+        && data.plan in ['1week', '2weeks', '1month']
+        && data.priceCoins is number && data.priceCoins >= 0
+        && data.creatorUserId is string && data.creatorUserId.size() <= 128
+        && data.creatorName is string && data.creatorName.size() > 0 && data.creatorName.size() <= 40
+        && data.isPaidPromotion is bool
+        && data.startsAt is string && data.startsAt.size() <= 64
+        && data.expiresAt is string && data.expiresAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    // 1. Leaderboard Entries Collection
+    match /leaderboard_entries/{entryId} {
+      allow get, list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().userId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().userId == request.auth.uid
+        && existing().userId == request.auth.uid
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if false;
+    }
+
+    // 2. Player Profiles (Authenticated presence and usernames for friend discovery)
+    match /player_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidPlayerProfile(incoming())
+        && incoming().userId == request.auth.uid
+        && request.auth.uid == userId;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidPlayerProfile(incoming())
+        && incoming().userId == request.auth.uid
+        && request.auth.uid == userId
+        && existing().userId == request.auth.uid
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 3. Friend Requests Collection
+    match /friend_requests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && (existing().fromUserId == request.auth.uid || existing().toUserId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(requestId)
+        && isValidFriendRequest(incoming())
+        && incoming().fromUserId == request.auth.uid
+        && incoming().fromUserId != incoming().toUserId
+        && incoming().status == 'pending';
+
+      allow update: if isSignedIn()
+        && isValidId(requestId)
+        && isValidFriendRequest(incoming())
+        && existing().status == 'pending'
+        && incoming().id == existing().id
+        && incoming().fromUserId == existing().fromUserId
+        && incoming().toUserId == existing().toUserId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && (
+          (existing().toUserId == request.auth.uid && incoming().status in ['accepted', 'rejected']) ||
+          (existing().fromUserId == request.auth.uid && incoming().status == 'rejected')
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(requestId)
+        && (existing().fromUserId == request.auth.uid || existing().toUserId == request.auth.uid);
+    }
+
+    // 4. Game Session Invites Collection
+    match /game_invites/{inviteId} {
+      allow get: if isSignedIn()
+        && isValidId(inviteId)
+        && (existing().fromUserId == request.auth.uid || existing().toUserId == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isValidId(inviteId)
+        && isValidGameInvite(incoming())
+        && incoming().fromUserId == request.auth.uid
+        && incoming().status == 'pending';
+
+      allow update: if isSignedIn()
+        && isValidId(inviteId)
+        && isValidGameInvite(incoming())
+        && existing().status == 'pending'
+        && existing().toUserId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && incoming().status in ['accepted', 'declined'];
+
+      allow delete: if isSignedIn()
+        && isValidId(inviteId)
+        && (existing().fromUserId == request.auth.uid || existing().toUserId == request.auth.uid);
+    }
+
+    // 5. Player Inventories Collection
+    match /player_inventories/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isValidPlayerInventory(incoming())
+        && incoming().userId == request.auth.uid
+        && request.auth.uid == userId;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidPlayerInventory(incoming())
+        && incoming().userId == request.auth.uid
+        && request.auth.uid == userId
+        && existing().userId == request.auth.uid
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 6. Game Mode Ratings Collection
+    match /gameRatings/{ratingId} {
+      allow get, list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(ratingId)
+        && isValidGameRating(incoming())
+        && incoming().userId == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    // 7. Featured Weekly Promotions Collection (Creator Paid Spotlights)
+    match /featured_promotions/{promotionId} {
+      allow get: if isValidId(promotionId);
+      allow list: if resource.data.isPaidPromotion == true;
+
+      allow create: if isSignedIn()
+        && isValidId(promotionId)
+        && isValidFeaturedPromotion(incoming())
+        && incoming().id == promotionId
+        && incoming().creatorUserId == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && isValidId(promotionId)
+        && isValidFeaturedPromotion(incoming())
+        && incoming().id == promotionId
+        && incoming().creatorUserId == request.auth.uid
+        && existing().creatorUserId == request.auth.uid
+        && incoming().startsAt == existing().startsAt;
+
+      allow delete: if isSignedIn()
+        && isValidId(promotionId)
+        && existing().creatorUserId == request.auth.uid;
+    }
+
+  }
+}
